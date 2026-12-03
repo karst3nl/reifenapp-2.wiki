@@ -1,0 +1,270 @@
+# Betrieb und HTTP-API
+
+Diese Anleitung beschreibt den veröffentlichten Stand auf `main`.
+Für Installation und Schnellstart siehe [README](https://github.com/karst3nl/reifenapp-2#readme).
+
+## Lokale Daten und Migrationen
+
+Vollständige Downloads mit Offline-Leseexport sind unter **Administration → Backup**
+verfügbar: [Sichern und Wiederherstellen](Backups).
+
+`go run .` verwendet `data/reifenapp.sqlite`, `go run . -dev` die getrennte
+`data/development.sqlite`. Nur eine neu erstellte Entwicklungsdatenbank erhält
+fiktive Beispieldaten. Vorhandene Datenbanken werden nicht neu befüllt.
+
+Die stabile Ein-Datei-Version fragt beim ersten interaktiven Start nach einem
+Datenordner und speichert die Auswahl. Darin liegen die Datenbank unter `data/`,
+lokale Dateien unter `local/` und Wartungsdateien unter `update/`. Mit
+`--data-dir PFAD` oder `REIFENAPP_DATA_DIR=PFAD` lässt sich der Ordner direkt
+angeben; `--setup` wiederholt die Auswahl. Für einen löschbaren Testordner
+`--data-dir ./daten` verwenden; dann wird keine Datei in `~/.config` angelegt.
+Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
+bisherige Verzeichnislayout bei.
+Details: [Ein-Datei-Start](Test-ohne-systemd).
+
+SQLite verwendet WAL, Fremdschlüssel und einen Busy-Timeout. Versionierte
+SQL-Migrationen liegen in `migrations/`. Eine neue Datenbank wird initialisiert;
+ein bestehendes Schema wird beim Start geprüft. Erforderliche Upgrades müssen
+explizit mit `-migrate` gestartet werden:
+
+```sh
+go run . -migrate
+# Oder ausschließlich für Entwicklungsdaten:
+go run . -dev -migrate
+```
+
+Vorher alle anderen Prozesse mit Zugriff auf die jeweilige Datenbank beenden.
+Das Upgrade prüft die Integrität und erstellt mit `VACUUM INTO` ein konsistentes
+Backup einschließlich noch im WAL befindlicher Änderungen. Die Sicherung liegt
+neben der ursprünglichen Datei als `*.sqlite.backup-<UTC-Zeitstempel>`.
+Bei einem Backupfehler findet keine Migration statt. Danach laufen die
+Migrationen transaktional. Keine ältere App-Version auf dem aktualisierten
+Schema starten und Datenbankdateien nicht als vermeintliche Fehlerbehebung löschen.
+
+Daten, Sicherungen und lokale Konfigurationen sind ignoriert und gehören nicht
+in Git. Für eine eigene Datensicherung ein konsistentes SQLite-Backup verwenden;
+bei laufendem WAL-Betrieb nicht lediglich die einzelne Hauptdatei kopieren.
+
+## Lagerregeln und Historie
+
+Die folgenden Bereiche sind die Ausgangskonfiguration. Lagerorte und Nummernbereiche
+sind über die [Lagerplatzverwaltung](Lagerplaetze) im Adminbereich anpassbar.
+
+| Bereich | Nummern |
+| --- | --- |
+| C1 | 1–200 |
+| C2 | 201–400 |
+| C3, C4, OL, OR | jeweils 1–60 |
+
+Kennungen bestehen aus Bereich und Nummer, etwa `C1.2`. Aktive Belegungen und
+Reservierungen verwenden gemeinsame Lageransprüche (`storage_claims`). Ein
+partieller UNIQUE-Index verhindert mehrere aktive Ansprüche auf denselben Platz;
+auch ein Radsatz darf nur einen aktiven Anspruch haben.
+
+Eine Neueinlagerung darf eine Reservierung nur übernehmen, wenn Kundenname und
+Kennzeichen beide übereinstimmen. Der Namensabgleich ignoriert Großschreibung und
+verdichtet Leerzeichen; beim Kennzeichen werden zusätzlich Bindestriche ignoriert.
+Eine nicht zugeordnete Altreservierung wird nicht automatisch übernommen.
+
+Bei einer Auslagerung wird die aktive Belegung atomar freigegeben. Der Vorgang
+bleibt als unveränderlicher Schnappschuss in der Suche erhalten. Nachträglich aus
+Altbeständen erzeugte Historieneinträge können nur noch vorhandene Informationen
+abbilden, keine bereits überschriebenen Werte rekonstruieren.
+
+## HTTP-API
+
+Die Werkstatt-Endpunkte benötigen derzeit keinen Login. Der Server bindet
+standardmäßig an `127.0.0.1:8080`. Die Tabelle beschreibt die Routen als Überblick;
+konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
+`internal/models/`.
+
+| Methode und Pfad | Zweck |
+| --- | --- |
+| `GET /api/warnings?scope=active` | Verschleißwarnungen seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
+| `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](Saison) |
+| `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](Historie) |
+| `GET /api/search?q=...&cursor=...` | Suche nach Kunde, Kennzeichen, Platz oder Vorgangsart; liefert 25 Treffer pro Seite |
+| `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
+| `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
+| `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
+| `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
+| `POST /api/storage` | Neueinlagerung speichern |
+| `GET/POST /api/admin/relocations` | Aktive Belegungen (Admin) anzeigen und atomar umlagern; belegte Ziele tauschen die Belegungen |
+| `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
+| `POST /api/reservations` | Freien Platz reservieren |
+| `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
+| `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
+| `GET /api/receipts/{claim_id}/{operation}.pdf` | PDF eines gespeicherten Vorgangs abrufen |
+| `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
+| `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
+| `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |
+| `GET /api/admin/updates/status` | Status und Sicherungspfad des laufenden/letzten Updates (Admin) |
+
+Die Fahrzeughersteller werden im Adminbereich unter **Fahrzeuge** gepflegt. Die
+geschützten Endpunkte `GET` und `POST /api/admin/vehicle-brands` lesen bzw.
+speichern die Liste mit Revisionsprüfung. Eine Änderung wird in neu geöffneten
+Formularen für Neueinlagerung und Radwechsel verwendet. Reservierungen benötigen
+keine Fahrzeugauswahl. Modelle
+bleiben Freitext; vorhandene Vorgangs- und Historieneinträge werden nicht verändert.
+
+Umlagerungen sind nur im angemeldeten Adminbereich verfügbar. Der POST-Endpunkt
+erwartet `claim_id`, `from_place`, `target_area` und `target_number`. Der Server
+prüft Quelle und aktiven Zielplatz innerhalb einer Transaktion. Bei einem freien
+Ziel wechselt die ausgewählte Belegung dorthin; ist dort eine aktive Belegung,
+werden die beiden Belegungen getauscht. Für beide Bewegungen wird ein eigener
+Historieneintrag mit Quell- und Ziellagerplatz gespeichert. Reservierte und
+inaktive Plätze sind keine gültigen Ziele. Belegungen und Saisonstände bleiben
+erhalten; PDF-Belege werden nicht erzeugt.
+
+Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
+Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche
+Repositories als `owner/repository` oder HTTPS-URL von `github.com`; das Release muss
+ein `vMAJOR.MINOR.PATCH`-Tag und das Asset `reifenapp-linux-arm64` bereitstellen.
+Der Adminbereich stößt nach einer ausdrücklichen Bestätigung den lokalen systemd-
+Updater an. Dieser lädt nur das festgelegte ARM64-Asset, prüft den GitHub-SHA-256-
+Digest, erstellt vor der Migration ein vollständiges Backup und startet den Dienst
+nach erfolgreicher Versions- und Health-Prüfung neu. Werkstatt-Endpunkte sind davon
+nicht betroffen; während des Updates ist der Dienst kurz nicht verfügbar.
+Die Ein-Befehl-Installation richtet dafür einen separaten root-systemd-Dienst und
+einen Path-Trigger ein. Die App selbst kann weder Binärdatei noch systemd-Unit ersetzen.
+
+### Suche
+
+Eine leere Suchanfrage liefert `items: []`; mehr als 200 Zeichen werden mit HTTP 400
+abgewiesen. Antworten enthalten `items`, `has_more` und bei Folgeseiten `next_cursor`.
+Der Cursor wird unverändert an die nächste Anfrage angehängt. Die Suche ignoriert
+Groß-/Kleinschreibung einschließlich Umlauten
+sowie Leerzeichen und Bindestriche. Ergebnisse enthalten unter anderem `place`,
+`name`, `plate`, `car`, `date`, `operation`, `status`, `active` und `pdf_url`.
+Abgeschlossene Vorgänge bleiben auffindbar, auch wenn der Platz wieder frei ist.
+
+`details` enthält die damaligen Angaben zu Marke/Modell, Reifen-/Felgenart,
+Reifengrößen und Profiltiefen beider Achsen, Zubehör samt Aufbewahrungsorten,
+Monteur und Hinweisen. Die Daten stammen aus dem unveränderlichen Vorgangsschnappschuss,
+nicht aus einer späteren Belegung desselben Platzes. Bei Reservierungen und
+Altbeständen werden nicht erfasste Angaben nicht ergänzt.
+
+Auf der Startseite lassen sich die Ergebniskarten per Pfeil oder mit der Tastatur
+aufklappen. Hinweise erscheinen bereits in der geschlossenen Karte gelb/orange
+mit Warnsymbol. Für die Profiltiefe gelten die festgelegten App-Warnschwellen:
+**Sommer ≤ 3 mm**, **Winter/Ganzjahr ≤ 4 mm**, jeweils getrennt für VA und HA.
+Die Karte nennt Messwert und Warnschwelle. Fehlende Messwerte oder unbekannte
+Reifenarten lösen keine erfundene Verschleißbewertung aus. Historische Warnungen
+beziehen sich auf den Messwert des jeweiligen Vorgangs; sie sind keine neue Messung.
+
+
+### Schreiben und Platzprüfung
+
+JSON-Anfragen verwenden `area` und `number` für den Platz, `name` und `plate`
+für die Zuordnung. Einlagerung und Radwechsel benötigen außerdem Marke, Modell,
+Reifen-/Felgenart sowie vollständige Reifendaten und Profiltiefen beider Achsen.
+Profiltiefen sind von 0 bis 10 mm in Schritten von 0,5 mm zulässig.
+Zubehör ist optional; als vorhanden markiertes Zubehör benötigt einen Lagerort.
+Reservierungen benötigen nur Lagerplatz, Kunde und Kennzeichen. Eine Fahrzeugauswahl
+ist dafür nicht erforderlich; Hersteller und Modell können leer bleiben.
+
+`/api/storage/check` unterscheidet über `purpose` zwischen `storage` und
+`reservation` und meldet freie, belegte oder reservierte Plätze. Eine Vorprüfung
+ersetzt nicht die transaktionale Kontrolle beim Speichern. Im Radwechselformular
+entfällt die laufende Vorabprüfung einschließlich „Erneut prüfen“. Die bestehenden
+serverseitigen Regeln gegen doppelte Belegung und fremde Reservierungen gelten
+beim Speichern weiterhin. Bei einem Radwechsel auf einem belegten Platz müssen
+Kundenname und Kennzeichen zur bisherigen Belegung passen. Dann werden alter Satz
+und neuer Satz atomar getauscht: Die bisherige Belegung wird intern abgelöst,
+die neue Belegung und genau ein Radwechsel-Schnappschuss werden zusammen gespeichert.
+Es entsteht weder ein Eintrag in `storage_releases` noch ein Auslagerungsvorgang
+oder Auslagerungsbeleg. Eine Auslagerung erfolgt nur über das dafür vorgesehene
+Formular. Frühere Historienschnappschüsse bleiben unverändert. Das Formular erfasst
+die Daten des **neu eingelagerten** Radsatzes. Derselbe bereits eingelagerte
+Reifentyp wird als Konflikt zurückgewiesen, auch bei doppeltem Absenden. Bereits
+bekannte Sommer-/Wintersätze desselben Fahrzeugs und Platzes werden bei ihrer
+Rückkehr wiederverwendet. Bei einem Fehler bleibt die alte Belegung unverändert.
+Bei einer Auslagerung müssen `claim_id` der zuvor ermittelten Belegung und
+`confirmed: true` mitgesendet werden. So wird keine inzwischen geänderte Belegung
+versehentlich freigegeben. Reservierungen werden darüber nicht storniert.
+
+## PDF-Belege und Firmenkopf
+
+Erfolgreiche Vorgänge liefern `pdf_url`. Die Oberfläche öffnet den Beleg in einem
+neuen Tab; blockiert der Browser Popups, steht ein Ersatzlink bereit. Ausdruck
+über die PDF-Ansicht beziehungsweise Strg+P. Nachdruck ist über Suchtreffer möglich.
+
+Operationen heißen `storage`, `wheel_change`, `reservation` und `release`.
+PDFs entstehen lokal im Speicher aus dem gespeicherten Historienschnappschuss,
+werden mit eingebetteten Schriften auf einer A4-Seite ausgegeben und nicht als
+zusätzliche Kundendateien im Repository gespeichert. Abrufe verwenden
+`Content-Disposition: inline` und `Cache-Control: private, no-store`.
+Die aktive Gestaltungsvorlage gilt auch für Nachdrucke; die Vorgangsdaten bleiben
+unverändert. Bei überlaufenden eigenen Layouts dient das Standardlayout als Rückfall.
+
+Der Firmenkopf des Standardlayouts kann über die ignorierte Datei
+`local/receipt-header.json` konfiguriert werden. Beispiel ausschließlich mit
+fiktiven Angaben:
+
+```json
+{
+  "company": "Werkstatt Muster GmbH (fiktiv)",
+  "street": "Musterstraße 1",
+  "city": "00000 Musterstadt",
+  "phone": "0000/12345"
+}
+```
+
+Danach Server neu starten. Ohne Datei wird der neutrale Kopf „Reifenapp 2.0“
+verwendet. Maximal 100 Zeichen je Zeile; ein abweichender Pfad ist mit
+`-receipt-config /pfad/zur/datei.json` möglich. Fehlerhafte Dateien werden gemeldet,
+nicht überschrieben. Details zu eigenen Layouts und Passwörtern stehen in der
+[Designer-Anleitung](PDF-Designer).
+
+## LAN und Raspberry Pi
+
+`-addr 0.0.0.0:8080` erlaubt das Lauschen auf allen Netzwerkschnittstellen.
+Vor LAN-Betrieb Netz, Firewall und Zugriffsberechtigungen festlegen: Der Admin-Login
+schützt nicht die übrigen Werkstatt-Endpunkte, und der Server stellt selbst kein
+TLS bereit. Für den lokalen Standardstart ist diese Option nicht erforderlich.
+
+Auf dem Raspberry Pi werden Go und eine C-Toolchain benötigt. Zunächst direkt
+auf dem Zielgerät bauen; Cross-Compiling mit CGO benötigt eine passende
+Cross-Toolchain. Ein Hardwaretest auf dem Pi steht noch aus.
+
+## Warnungsanzeige auf der Startseite
+
+Oben rechts öffnet **Reifenwarnungen** eine Übersicht unabhängig von der Suche.
+Der Zähler zählt aktuell eingelagerte Radsätze mit mindestens einer betroffenen
+Achse, nicht die Anzahl der Achsen. Zwei kritische Achsen desselben Radsatzes
+zählen deshalb als ein Radsatz. Die Übersicht nennt zusätzlich die Achsenzahl.
+
+**Aktuell eingelagert** zeigt aktive Einlagerungen und Radwechsel. Nach einer
+Auslagerung entfällt der Vorgang im aktuellen Zähler. **Alle Vorgänge inkl.
+Historie** zeigt sämtliche gespeicherten Vorgangsschnappschüsse mit kritischen
+Messwerten, auch frühere Einlagerungen und Auslagerungen. Dort können mehrere
+Vorgänge desselben Radsatzes erscheinen; sie sind mit Vorgangsart, Status und
+Zeitpunkt gekennzeichnet. Eine erneute gesunde Belegung desselben Platzes übernimmt
+keine alten Warnungen. Alle Karten lassen sich aufklappen und bieten den PDF-Beleg.
+
+Die Warnschwellen bleiben Sommer ≤ 3 mm und Winter/Ganzjahr ≤ 4 mm. Suchkarten und
+Warnungsübersicht verwenden dieselbe serverseitige Auswertung. Fehlende oder
+ungültige Messwerte und unbekannte Reifenarten erzeugen keine Bewertung.
+Ein bloßer Freitexthinweis wird nicht als Reifenverschleiß gezählt.
+
+Der Zähler lädt beim Seitenstart, nach erfolgreichen Formularvorgängen, bei
+Rückkehr zum Browserfenster und auf sichtbaren Seiten jede Minute neu. Öffnen und
+„Aktualisieren“ laden die Übersicht erneut. Bei Abruffehlern erscheint `?` statt
+einer falschen Null; die Übersicht bietet eine Fehlermeldung und erneutes Laden.
+Es werden keine neuen Warnungsdatensätze erzeugt und keine Kundendaten verändert.
+
+`GET /api/warnings` verwendet standardmäßig `scope=active` und liefert höchstens
+25 Einträge pro Aufruf. Folgeseiten werden über `cursor` geladen; die Antwort enthält
+`scope`, `count` und `axle_count` für die geladene Seite sowie `items`, `has_more`
+und optional `next_cursor`. Jeder Eintrag enthält `tread_warnings` mit `axle`
+(`VA`/`HA`), `depth` und `threshold`. Für den vollständigen Zähler der aktuell
+eingelagerten Radsätze dient `GET /api/warnings?scope=active&summary=1`; dieser
+liefert nur `count` und `axle_count`, keine Trefferliste. Ungültige Ansichten oder
+Cursor liefern HTTP 400, Datenbankfehler HTTP 500. Antworten verwenden
+`Cache-Control: no-store`.
+
+Die Lagerbewegungsübersicht liefert ebenfalls höchstens 25 Plätze pro Seite.
+`GET /api/inactivity?summary=1` gibt nur die Gesamtzähler `months`, `count` und
+`unknown` zurück. Die Trefferliste wird mit `cursor` nachgeladen; der Zählerendpunkt
+speichert keine Trefferobjekte im Speicher.
+Für dieses Feature ist keine weitere Datenbankmigration nötig.
