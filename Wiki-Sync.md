@@ -78,6 +78,9 @@ Zusätzlich werden die vorbereiteten Seiten unter `docs/wiki/` übernommen:
 `Reservierung`. Diese Seiten dürfen Wiki-relative Links wie `(Lagerlogik)`
 enthalten.
 
+`docs/README.md` ist die Übersicht im Repository und wird nicht als eigene
+Wiki-Seite gespiegelt. Die Wiki-Startseite ist `docs/wiki/Home.md`.
+
 ## Link-Regeln
 
 - Links innerhalb der gemappten `docs/`-Dateien werden auf Wiki-Seiten

@@ -29,7 +29,7 @@ internal/      Datenbank, Handler, Modelle, PDF, Druck und Updater
 web/           Oberfläche (HTML, CSS, JavaScript)
 migrations/    Versionierte SQL-Migrationen
 deploy/        systemd- und Update-Vorlagen
-scripts/       Startskript für die Testumgebung
+scripts/       Start-, Prüf- und Screenshot-Hilfen
 docs/          Dokumentation und Screenshots
 data/          Lokale Datenbank und Laufzeitdaten (nicht in Git)
 ```

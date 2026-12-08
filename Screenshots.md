@@ -6,23 +6,31 @@ aktualisiert.
 
 ## Galerie
 
-| Datei | Motiv |
+### Startseite
+
+![Startseite](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/startseite.png)
+
+### Lagerplatz-Aktionen
+
+![Freie und reservierte Plätze mit Aktionsauswahl](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/kapazitaet-aktionen.png)
+
+### Interaktive Vorgänge
+
+| Neueinlagerung | Radwechsel |
 | --- | --- |
-| `startseite.png` | Startseite mit kompaktem Mitarbeiterdiagramm, Kapazitätszählern und Aktionen |
-| `startseite-mobil.png` | Startseite in schmaler Ansicht |
-| `kapazitaet-aktionen.png` | Freier Platz mit Auswahl Neueinlagerung/Reservierung |
-| `interaktive-neueinlagerung.png` | Platzwähler mit freien und reservierten Plätzen |
-| `interaktiver-radwechsel.png` | Radwechsel-Schritt „Fahrzeug und Bestand prüfen“ |
-| `mitarbeiter-admin.png` | Admin-Reiter Mitarbeiter mit KPI-Karten und Tabelle |
-| `rangliste-erfolge.png` | Rangliste und Erfolge |
-| `pdf-designer.png` | PDF-Editor mit A4-Vorschau (Aufnahme steht noch aus) |
-| `social-preview.png` | GitHub-Social-Preview (1280 × 640) |
+| ![Interaktive Neueinlagerung](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/interaktive-neueinlagerung.png) | ![Interaktiver Radwechsel](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/interaktiver-radwechsel.png) |
+
+### Mitarbeiter und Erfolge
+
+| Adminbereich | Rangliste |
+| --- | --- |
+| ![Mitarbeiterverwaltung](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/mitarbeiter-admin.png) | ![Rangliste und Erfolge](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/rangliste-erfolge.png) |
+
+### Mobil
+
+![Mobile Startseite](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/startseite-mobil.png)
 
 ## Aufnahmestand
-
-Die vorhandenen Dateien zeigen ausschließlich fiktive Testdaten. `pdf-designer.png`
-wird nach der nächsten UI-Prüfung ergänzt; bis dahin enthält die Galerie bewusst
-keinen Bildverweis auf diese Datei.
 
 - App-Version: **v0.12.0**
 - Desktop: **1440 × 760** für die Startseite, sonst **1440 × 1000**

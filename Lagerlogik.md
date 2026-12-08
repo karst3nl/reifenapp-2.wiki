@@ -36,9 +36,11 @@ aktiven Anspruch haben.
 | Auslagerung | gibt eine bestätigte Belegung frei | Auslagerung |
 | Lagerplatzwechsel | verschiebt einen aktiven Bestand auf einen freien Platz | Umlagerung |
 
-Jeder erfolgreiche Vorgang erzeugt einen unveränderlichen Historieneintrag und
-einen A4-Beleg. Neue Vorgänge verlangen einen aktiven Mitarbeiter; siehe
-[Mitarbeiter](Mitarbeiter).
+Neueinlagerung, Reservierung, Radwechsel und Auslagerung erzeugen einen
+unveränderlichen Historieneintrag und einen A4-Beleg. Eine Umlagerung erscheint
+als eigener Historieneintrag mit Quell- und Ziellagerplatz; für sie ist kein
+separater PDF-Beleg vorgesehen. Neue Vorgänge verlangen einen aktiven
+Mitarbeiter; siehe [Mitarbeiter](Mitarbeiter).
 
 ## Reservierungen
 
