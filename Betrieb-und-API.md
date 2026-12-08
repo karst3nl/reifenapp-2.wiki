@@ -89,6 +89,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 
 | Methode und Pfad | Zweck |
 | --- | --- |
+| `GET /api/health` | Datenbankstatus und installierte Version; ohne Kundendaten |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
 | `GET /api/appearance` | Öffentliche Overlay-Farben; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
@@ -131,7 +132,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/reservations/cancel` | Aktive Reservierung nach Bestätigung aufheben (Mitarbeiter erforderlich, kein Historieneintrag) |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
 | `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
-| `GET /api/receipts/{claim_id}/{operation}.pdf` | PDF eines gespeicherten Vorgangs abrufen |
+| `GET /api/receipts/{claim}/{operation}` | PDF eines gespeicherten Vorgangs abrufen; `operation` enthält die Endung `.pdf` |
 | `GET /api/label-jobs/{id}` | Öffentlichen Status eines Etikettenauftrags nach einem Vorgang lesen |
 | `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
 | `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
