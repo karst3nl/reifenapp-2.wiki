@@ -2,57 +2,83 @@
 
 ## Voraussetzungen
 
-- Go ≥ 1.23
-- Linux (AMD64 oder ARM64)
-- Für ARM64-Builds ein passender Cross-Compiler; die Release-Pipeline baut beide
-  Varianten.
+- Linux mit Go ≥ 1.23.
+- C-Toolchain (`gcc`) und Header für CGO, weil SQLite über `mattn/go-sqlite3`
+  eingebunden ist.
+- Git und ein Terminal. Ein Frontend-Build ist nicht erforderlich.
 
-## Bauen und testen
+Auf Debian/Raspberry Pi OS reichen in der Regel:
 
-```sh
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential git
+```
+
+## Tests und Build
+
+Im Repository-Stamm:
+
+```bash
 go test ./...
 go test -race ./...
 go vet ./...
 go build -o bin/reifenapp .
 ```
 
-Automatisierte Tests verwenden temporäre Datenbanken und ausschließlich fiktive
-Daten.
+Für einen ARM64-Build auf einem AMD64-Rechner wird eine passende
+Cross-Toolchain benötigt; die Release-Pipeline baut beide Varianten. Die
+veröffentlichten Dateien heißen `reifenapp-linux-amd64` und
+`reifenapp-linux-arm64`.
 
 ## Lokal starten
 
-```sh
+```bash
 go run . -dev
 ```
 
-`-dev` verwendet die getrennte Datenbank `data/development.sqlite` und befüllt
-eine neue Datenbank mit fiktiven Beispieldaten. Ohne `-dev` wird
-`data/reifenapp.sqlite` verwendet.
+`-dev` verwendet `data/development.sqlite`. Nur eine neu erstellte
+Entwicklungsdatenbank wird mit fiktiven Beispieldaten befüllt; vorhandene
+Datenbanken werden nicht neu befüllt. Die Produktionsdatenbank wird mit
+`go run .` verwendet.
+
+Der Server läuft standardmäßig auf `http://127.0.0.1:8080`. Für einen Test im
+lokalen Netz:
+
+```bash
+go run . -dev -addr 0.0.0.0:8080
+```
+
+Weitere Startvarianten und Datenordner: [Direktstart ohne systemd](Test-ohne-systemd).
 
 ## Migrationen
 
-Ein bestehendes Schema wird beim Start geprüft. Ein erforderliches Upgrade muss
-ausdrücklich gestartet werden:
+Versionierte SQL-Dateien liegen in `migrations/`. Eine neue Datenbank wird beim
+Start initialisiert. Ein bestehendes älteres Schema wird nicht automatisch
+verändert:
 
-```sh
+```bash
 go run . -migrate
 # Nur für die Entwicklungsdatenbank:
 go run . -dev -migrate
 ```
 
-Vorher alle anderen Prozesse mit Zugriff auf die Datenbank beenden. Vor der
-Migration wird automatisch eine konsistente Sicherung erstellt.
+Vorher alle Prozesse mit Zugriff auf die Datenbank beenden. Die Migration prüft
+die Integrität und erstellt mit `VACUUM INTO` eine Sicherung. Bei einem Fehler
+findet keine Migration statt. Details und Sicherungsnamen:
+[Betrieb und HTTP-API](Betrieb-und-API#lokale-daten-und-migrationen).
 
 ## Beiträge
 
-- Fehler und Ideen als [Issue](https://github.com/karst3nl/reifenapp-2/issues)
-  melden.
-- Pull Requests sind willkommen.
-- Vor Änderungen die
-  [Arbeitsregeln](https://github.com/karst3nl/reifenapp-2/blob/main/AGENTS.md)
-  lesen.
-- Keine echten Kundendaten, SQLite-Dateien, Backups oder Zugangsdaten
-  veröffentlichen.
-- In Tests, Screenshots und Fehlerberichten nur fiktive Daten verwenden.
+- Im aktuell ausgecheckten Branch arbeiten; keine fremden Änderungen
+  überschreiben.
+- Kleine, nachvollziehbare Änderungen mit Tests.
+- Vor dem Abschluss `go test ./...` und `go vet ./...` ausführen.
+- Die Arbeitsregeln in `AGENTS.md` im Repository beachten.
 
-Weiter: [Technik](Technik) · [Betrieb und HTTP-API](Betrieb-und-API)
+## Fiktivdaten-Regel
+
+In Tests, Screenshots, Beispieldaten, Fehlerberichten und Dokumentation
+ausschließlich fiktive Kunden-, Fahrzeug- und Kennzeichendaten verwenden. Keine
+echten Kundendaten, Datenbanken, Backups oder lokalen Exporte in Git aufnehmen.
+Die Entwicklungsdatenbank ist getrennt; sie ersetzt keine Sicherung der
+Produktionsdaten.

@@ -1,56 +1,71 @@
 # Softwareupdates
 
-Softwareupdates sind für die **systemd-Installation auf dem Raspberry Pi**
-vorgesehen. Im Direktstart mit eigenem `--data-dir` ist der geschützte Updater
-nicht aktiv; dort wird die Programmdatei manuell ersetzt.
+Aktueller Stand: **v0.12.0** mit **Schema 30**.
 
-## Update auf dem Raspberry Pi
+## Pi-Installation mit systemd-Updater
 
-1. Im Adminbereich **Softwareupdate** öffnen.
-2. Das öffentliche GitHub-Repository prüfen. Standard ist
-   `karst3nl/reifenapp-2`.
-3. Eine neue stabile Version im Format `vMAJOR.MINOR.PATCH` suchen.
-4. Update nach dem angezeigten Backup-Hinweis bestätigen.
+Der geführte Installer aus [Raspberry Pi mit SSD und systemd](Raspberry-Pi-Installation)
+richtet neben dem App-Dienst den geschützten Updater ein:
 
-Der geschützte Systemdienst erledigt anschließend:
+- `reifenapp-update.path` beobachtet `update/request.json` und eine
+  Wartungsmarkierung.
+- `reifenapp-update.service` führt die Binärdatei mit `-apply-update` als
+  root-Dienst aus.
+- Die App selbst darf weder die Binärdatei noch die systemd-Unit ersetzen.
 
-- vollständiges Backup auf der SSD,
-- Download der ARM64-Datei,
-- Prüfung der SHA-256-Prüfsumme,
-- Datenbankmigration,
-- Prüfung der installierten Version und des Health-Endpunkts,
-- Wiederherstellung des vorherigen Stands, wenn der Start fehlschlägt.
+## Ablauf im Adminbereich
 
-Während des Updates ist die App kurz nicht erreichbar. Die Seite lädt nach einem
-erfolgreichen Neustart neu.
+1. **Administration → Softwareupdate** öffnen.
+2. Repository prüfen; Standard ist `karst3nl/reifenapp-2`.
+3. **Version prüfen** und die Release-Hinweise lesen.
+4. **Backup erstellen und Update installieren** nach ausdrücklicher Bestätigung.
 
-## Prüfen und Fehler suchen
+Der Updater führt anschließend aus:
+
+1. Anforderung und Status in `update/` schreiben.
+2. Dienst für Sicherung und Migration anhalten.
+3. Vollständiges Backup nach `/var/backups/reifenapp/update-<Zeitstempel>/`
+   erstellen; dort liegen `reifenapp-backup.zip` und `reifenapp.previous`.
+4. Nur das festgelegte Asset `reifenapp-linux-arm64` laden und den
+   GitHub-SHA-256-Digest prüfen.
+5. Neue Binärdatei aktivieren und die Datenbank mit der neuen Version migrieren.
+6. Dienst starten, Version und Healthcheck über `/api/health` prüfen.
+
+Bei einem Fehler vor oder während der Migration versucht der Updater, die
+vorherige Binärdatei und die gesicherte Datenbank wiederherzustellen. Der
+beobachtbare Status steht im Adminbereich und im Journal:
 
 ```bash
-sudo systemctl status reifenapp.service --no-pager
-sudo systemctl status reifenapp-update.path --no-pager
 sudo journalctl -u reifenapp-update.service -n 150 --no-pager
+sudo journalctl -u reifenapp.service -n 100 --no-pager
 sudo ls -lh /var/backups/reifenapp
 ```
 
-Die systemd-Programmdatei nicht einfach durch eine neue Datei überschreiben.
-Weitere Hinweise: [Raspberry Pi: Produktivbetrieb](Raspberry-Pi-Installation#5-softwareupdates).
+Während des Updates ist die App kurz nicht erreichbar. Werkstattvorgänge nicht
+genau in diesem Zeitraum starten. Nach dem Update Startseite, Suche, Historie,
+einen PDF-Beleg und – falls verwendet – den Etikettendruck prüfen. Diagnosewerte
+stehen unter [Performance und Diagnose](Performance).
 
-## Direktstart ohne systemd
+## Direktstart ohne Updater
 
-Im Test- oder Direktstart gibt es keinen privilegierten Updater. Die neue
-Release-Datei herunterladen, den laufenden Prozess beenden, die alte Datei
-ersetzen und mit demselben Datenordner neu starten:
+Beim Start mit eigenem Datenordner oder als einzelne Testdatei ist der
+systemd-Updater nicht aktiv. Dann die Programmdatei manuell ersetzen:
+
+1. **Administration → Backup** herunterladen und außerhalb des Geräts ablegen.
+2. App kontrolliert beenden.
+3. Neue passende Release-Datei herunterladen.
+4. Alte Binärdatei ersetzen.
+5. Bei einem Schema-Upgrade einmal mit `-migrate` starten, danach normal starten.
+
+Beispiel für einen eigenen Datenordner:
 
 ```bash
-curl --fail --location \
-  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
-  --output reifenapp.neu
-chmod +x reifenapp.neu
-# Server mit Strg+C beenden
-mv reifenapp.neu reifenapp
-./reifenapp --data-dir ./daten
+./reifenapp --data-dir /pfad/zum/datenordner -migrate
+./reifenapp --data-dir /pfad/zum/datenordner
 ```
 
-Vor einem Update ein Backup aus dem Adminbereich auf einen zweiten Datenträger
-kopieren. Details: [Test ohne systemd](Test-ohne-systemd) · [Backups](Backups).
+Es gibt in diesem Betrieb keinen automatischen Rückfall. Für einen manuellen
+Rückfall die vorherige Binärdatei und das passende Datenbankbackup gemeinsam
+verwenden; Haupt-, WAL- und SHM-Dateien nicht aus verschiedenen Zeitpunkten
+mischen. Details: [Direktstart ohne systemd](Test-ohne-systemd),
+[Backups](Backups) und [Betrieb und HTTP-API](Betrieb-und-API).

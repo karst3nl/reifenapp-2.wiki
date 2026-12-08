@@ -60,6 +60,59 @@ Auswahl beim Öffnen neu. Bereits offene Formulare werden beim Speichern zusätz
 gegen den aktuellen Katalog geprüft. Nach einer Bereichsänderung ein offenes
 Formular schließen und erneut öffnen, um seine Auswahlliste zu aktualisieren.
 
+## Kapazitätsübersicht und Aktionen
+
+Die Zähler **Frei** und **Reserviert** auf der Startseite öffnen die
+Kapazitätsübersicht. Die Plätze sind nach Lagerort gruppiert und innerhalb eines
+Lagerorts numerisch sortiert (`OL.1`, `OL.2`, `OL.10`). Ein Klick auf einen Platz
+öffnet die passende Aktion:
+
+| Platz | Aktionen |
+| --- | --- |
+| Frei | **Neueinlagerung** oder **Reservierung** |
+| Reserviert | **Neueinlagerung** (Reservierung umwandeln) oder **Reservierung aufheben** |
+
+Reservierungen zeigen zusätzlich Kunde, Kennzeichen, Fahrzeug und den Zeitpunkt.
+Die Aktionen öffnen die jeweilige Seite mit `?area=...&number=...`; siehe
+[Interaktive Vorgänge](Interaktive-Vorgaenge). Die Auslagerung ist auf
+belegte Plätze beschränkt und läuft über `/release.html`.
+
+### Reservierung aufheben
+
+Das Aufheben einer Reservierung verlangt einen aktiven Mitarbeiter und eine
+ausdrückliche Bestätigung. Optional lässt sich eine Begründung erfassen. Der Platz
+wird frei; die Reservierung wird als Storno mit Zeitpunkt, Mitarbeiter und Grund
+in `reservation_cancellations` protokolliert.
+
+Das Storno erzeugt **keinen** erfolgreichen Vorgang: Es entsteht kein neuer
+Historieneintrag, kein PDF-Beleg und kein Erfolgszuwachs. Die bisherige Historie
+bleibt unverändert. Ist die Reservierung inzwischen nicht mehr aktiv oder wurde
+der Platz geändert, antwortet der Server mit HTTP 409; die Liste wird neu geladen.
+
+## Bestand bearbeiten
+
+Unter **Administration → Bestand bearbeiten** lassen sich aktive Belegungen und
+Reservierungen korrigieren. Die Liste und die Platzauswahl sind nach Lagerort und
+Nummer numerisch sortiert.
+
+- Ein Lagerplatzwechsel ist nur auf einen **freien** Platz möglich.
+- Belegte oder reservierte Zielplätze werden abgewiesen.
+- **Ein Tausch zweier belegter Plätze findet nicht statt.** Die gegenteilige
+  Aussage im früheren Wiki ist veraltet. Für einen Tausch zuerst einen Platz
+  regulär freigeben und den Bestand anschließend dorthin verschieben.
+- Platzwechsel erscheinen als eigener Vorgang **Umlagerung**; die übrigen
+  Korrekturen werden mit Vorher-/Nachher-Daten protokolliert.
+- Löschen gibt den Platz frei und lässt sich rückgängig machen, solange der Platz
+  frei und der Radsatz nicht anderweitig aktiv ist.
+
+Die fachlichen Regeln stehen ausführlich unter [Lagerlogik](Lagerlogik).
+
+## Sortierung
+
+Platzlisten und die Auswahl im **Bestand bearbeiten** sortieren Lagerort und
+Nummer numerisch. Dadurch stehen `OL.1`, `OL.2` und `OL.10` in der erwarteten
+Reihenfolge und nicht lexikografisch als `OL.1`, `OL.10`, `OL.2`.
+
 ## Technik und API
 
 `storage_areas` enthält Kennung, Nummerngrenzen und Bearbeitungsrevision.
@@ -93,8 +146,8 @@ aktiver Belegungen. Ein Klick öffnet die Übersicht mit Kunde, Kennzeichen,
 letzter erfasster Bewegung und vergangenen Tagen. Die Liste wird bei Vorgängen,
 beim Zurückkehren zur Seite und jede Minute aktualisiert.
 
-Als Bewegung zählt die letzte tatsächlich erfasste Einlagerung oder der letzte
-Radwechsel der aktuellen Belegung. Die Monatsfrist wird ab diesem Zeitpunkt in
+Als Bewegung zählt die letzte tatsächlich erfasste Einlagerung, der letzte
+Radwechsel oder ein Lagerplatzwechsel der aktuellen Belegung. Die Monatsfrist wird ab diesem Zeitpunkt in
 der Zeitzone Europe/Berlin berechnet (Kalendermonate mit Go AddDate). Ein erneuter
 Radwechsel startet die Frist neu; eine Auslagerung entfernt die Meldung.
 Reservierungen, freie Plätze, CSV-Archive und nachträglich rekonstruierte

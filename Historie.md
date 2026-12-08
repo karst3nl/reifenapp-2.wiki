@@ -11,13 +11,15 @@ Umlagerungen erscheinen mit den neuesten Vorgängen zuerst. Die Zähler beziehen
 alle Treffer des aktuellen Filters, nicht nur auf die sichtbare Seite.
 
 Die Suche berücksichtigt Kundenname, Kennzeichen, Lagerplatz, Fahrzeug, Vorgangsart,
-Hinweise und Monteur. Groß-/Kleinschreibung, Leerzeichen und Bindestriche werden
-ignoriert; Umlaute werden unterstützt. Weitere Filter:
+Hinweise, Monteur und Zubehör. Bei Zubehör sind sowohl die Bezeichnungen
+`Radkappen`, `Radschrauben` und `Felgenschloss` als auch Aufbewahrungsorte und
+CSV-Originalwerte durchsuchbar. Groß-/Kleinschreibung, Leerzeichen und Bindestriche
+werden ignoriert; Umlaute werden unterstützt. Weitere Filter:
 
 - Vorgangsart und aktueller Lagerstatus;
 - Zeitraum von/bis einschließlich des gewählten Tages, in der Zeitzone des Browsers;
 - erfasste Vorgänge oder übernommenen Altbestand;
-- Vorgänge mit niedriger Profiltiefe nach den bestehenden Warnschwellen.
+- Vorgänge mit niedriger Profiltiefe oder erfasstem Hinweis.
 
 „Filter zurücksetzen“ zeigt wieder alle Vorgänge. Mit 20, 50 oder 100 Einträgen
 pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
@@ -26,7 +28,9 @@ pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
 
 Die Karten zeigen Lagerplatz, Name, Kennzeichen und Fahrzeug in einer gemeinsamen
 Kopfzeile. Per Pfeil oder Tastatur lassen sich Reifengrößen, Profiltiefen, Zubehör
-und dessen Lagerorte, Monteur und Hinweise aufklappen. „Beleg als PDF“ öffnet den
+und dessen Lagerorte, Monteur, Mitarbeiter und Hinweise aufklappen. Bei
+CSV-Altbeständen wird ein fehlender nativer Zubehörwert in den Details als
+`CSV-Angabe` aus dem unveränderten Original angezeigt. „Beleg als PDF“ öffnet den
 Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.
 
 „Kundenverlauf“, „Fahrzeugverlauf“ und „Platzverlauf“ setzen die übrigen Filter zurück
@@ -39,9 +43,10 @@ andere Angaben erfasst wurden. Der angezeigte **Lagerstatus heute** bezieht sich
 dagegen auf die aktuelle Belegung oder Reservierung dieses Vorgangs. Ein älterer
 Vorgang wird nicht wieder aktiv, wenn derselbe Platz neu belegt wird.
 
-Eine administrative Umlagerung erscheint als eigener Eintrag mit Quell- und
-Ziellagerplatz. Der vorherige Einlagerungs- oder Radwechselvorgang bleibt
-unverändert und wird nicht fälschlich als aktuelle Belegung markiert.
+Eine Lagerplatzänderung über **Bestand bearbeiten** erscheint als eigener
+Umlagerungseintrag mit Quell- und Ziellagerplatz. Der vorherige Einlagerungs-
+oder Radwechselvorgang bleibt unverändert und wird nicht fälschlich als aktuelle
+Belegung markiert.
 
 Bei Altbeständen sind nicht mehr vorhandene Angaben als nicht erfasst gekennzeichnet.
 Sie werden nicht erfunden. Historische Verschleißwarnungen beziehen sich auf die
@@ -67,7 +72,11 @@ Lagerstatus können weiterhin die Treffer eines Statusfilters verändern.
 
 Ladefehler, keine Treffer und ungültige Datumsbereiche werden ausdrücklich angezeigt.
 Mit „Aktualisieren“ lässt sich erneut laden. Es gibt hier keine Bearbeitung,
-Löschung oder rückwirkende Änderung von Vorgängen.
+Löschung oder rückwirkende Änderung von Vorgängen. Ein aktiver Bestand kann im
+Adminbereich unter **Bestand bearbeiten** gelöscht werden; der Vorgang bleibt
+dabei als unveränderlicher Historieneintrag erhalten. Solange der Platz frei
+bleibt, lässt sich eine solche Löschung in der Liste **Letzte Löschungen** über
+**Rückgängig** wiederherstellen.
 
 ## HTTP-API
 
@@ -83,7 +92,7 @@ und `operations` (Treffer je Vorgangsart). Leere Auswahl: `items: []`, `total: 0
 | `source` | `recorded` oder `legacy` |
 | `from` | Inklusiver Startzeitpunkt als RFC3339, einschließlich Zeitzone |
 | `until` | Exklusiver Endzeitpunkt als RFC3339; Oberfläche sendet den Beginn des Folgetags |
-| `warnings` | `true` für Vorgänge mit Verschleißwarnung |
+| `warnings` | `true` für Vorgänge mit Profil- oder Hinweiswarnung |
 | `page` | Seite ab 1; Standard 1 |
 | `page_size` | 20, 50 oder 100; Standard 20 |
 | `snapshot` | Ereignis-ID-Grenze aus der ersten Antwort für weitere Seiten; 0/fehlend startet neu |

@@ -29,6 +29,11 @@ aktuellen Orte nach. Die übrigen Formulardaten bleiben erhalten.
 Die Bedeutungen „Vorhanden“/„Nicht vorhanden“ sind fest vorgegeben; bearbeitbar sind
 die Aufbewahrungsorte. Weitere Zubehörarten werden durch die Listen nicht angelegt.
 
+Beim CSV-Import werden alte Aufbewahrungsorte wie `Beifahrerseite` oder
+`Auf montiertem Radsatz` append-only ergänzt, falls sie noch fehlen. Bestehende
+Einträge und ihre Reihenfolge bleiben unverändert. So lassen sich importierte
+Zubehörwerte im Bestandsformular wie normale Eingaben speichern.
+
 ## Bestehende Daten
 
 Änderungen an den Listen benennen gespeicherte Vorgänge nicht um. Alte Angaben
@@ -40,7 +45,7 @@ Die Listen liegen versioniert mit Revisionskontrolle in SQLite und sind Teil des
 vollständigen Datenbankbackups. Gleichzeitige Adminänderungen werden nicht still
 überschrieben. Für den Update auf diese Funktion ist Migration 012 erforderlich:
 Server stoppen, Code aktualisieren und `go run . -migrate` starten. Beim Pi-Dienst
-stattdessen das [Softwareupdate im Adminbereich](Softwareupdates) verwenden.
+stattdessen das [Softwareupdate im Adminbereich](Raspberry-Pi-Installation#5-softwareupdates) verwenden.
 
 ## API
 

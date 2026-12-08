@@ -1,26 +1,17 @@
 # Auslagerung
 
-Eine Auslagerung gibt einen belegten Lagerplatz frei. Der Vorgang bleibt
-vollständig in der Historie erhalten.
+Die Auslagerung ist Teil der [Interaktiven Vorgänge](Interaktive-Vorgaenge).
+Angeboten werden ausschließlich **belegte Lagerplätze**.
 
-## Ablauf
+## Kurzablauf
 
-1. Auf der Startseite **Auslagerung** wählen.
-2. **Lagerbereich** und **Lagerplatznummer** eingeben.
-3. **Erneut prüfen** und Kunde, Kennzeichen sowie Fahrzeug kontrollieren.
-4. Die Bestätigung **„Ich bestätige die Auslagerung des angezeigten Radsatzes“**
-   aktivieren.
-5. **Auslagerung bestätigen**.
+1. Startseite → **Auslagerung**.
+2. Belegten Platz aus der Liste wählen.
+3. Bestand prüfen und Auslagerung bestätigen.
+4. Mitarbeiter auswählen und speichern.
 
-Danach ist der Platz wieder frei. Der Vorgang wird als **Auslagerung** in der
-Historie gespeichert und der A4-Beleg bleibt abrufbar.
+Der Platz ist danach wieder frei. Der Vorgang bleibt in der Historie und der
+Beleg als PDF abrufbar.
 
-## Regeln
-
-- Nur aktive **Belegungen** können ausgelagert werden.
-- Ein reservierter Platz kann über dieses Formular nicht ausgelagert oder
-  storniert werden.
-- Die Freigabe erfolgt erst nach ausdrücklicher Bestätigung.
-- Der historische Vorgang bleibt unverändert und wird nicht gelöscht.
-
-Weiter: [Lagerlogik](Lagerlogik) · [Historie](Historie)
+Weiter: [Interaktive Vorgänge](Interaktive-Vorgaenge) ·
+[Lagerlogik](Lagerlogik) · [Historie](Historie)

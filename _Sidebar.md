@@ -1,37 +1,41 @@
 ## Reifenapp 2.0
 
 - [Home](Home)
-- [Lagerlogik](Lagerlogik)
+- [Erste Anmeldung](Erste-Anmeldung)
+- [Screenshots](Screenshots)
 
-### Einstieg
+### Installation & Betrieb
 
 - [Raspberry Pi Installation](Raspberry-Pi-Installation)
 - [Test ohne systemd](Test-ohne-systemd)
-- [Erste Anmeldung](Erste-Anmeldung)
+- [Softwareupdates](Softwareupdates)
+- [Backups](Backups)
 
 ### Bedienung
 
-- [Neueinlagerung](Neueinlagerung)
-- [Radwechsel](Radwechsel)
-- [Auslagerung](Auslagerung)
-- [Reservierung](Reservierung)
+- [Lagerlogik](Lagerlogik)
+- [Interaktive Vorgänge](Interaktive-Vorgaenge)
+- [Interaktiver Radwechsel](Interaktiver-Radwechsel)
 - [Historie](Historie)
 - [Saison](Saison)
+- [Mitarbeiter](Mitarbeiter)
+- [Erfolge](Erfolge)
+- [Startseite konfigurieren](Startseite-konfigurieren)
+- [Overlay-Farben](Overlay-Farben)
 
 ### Administration
 
 - [Lagerplätze](Lagerplaetze)
-- [Backups](Backups)
 - [PDF-Designer](PDF-Designer)
 - [Etikettendruck](Etikettendruck)
 - [Zubehör](Zubehoer)
 - [CSV-Import](CSV-Import)
-- [Softwareupdates](Softwareupdates)
+- [Kennzeichen](Kennzeichen)
 
 ### Technik
 
 - [Betrieb und API](Betrieb-und-API)
-- [HTTP-API](Betrieb-und-API#http-api)
 - [Technik](Technik)
 - [Entwicklung](Entwicklung)
-- [Kennzeichen](Kennzeichen)
+- [Performance](Performance)
+- [Wiki-Sync](Wiki-Sync)
